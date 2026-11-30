@@ -256,10 +256,11 @@ platform that will not give the pipe costs the second copy its ask, never the fi
 ## The window and the tray
 
 `MainWindow` (`src/Worksheet.Desktop/Views/MainWindow.axaml.cs`), `ClosingProcedure`, `TrayHost`,
-`ApplicationSummons`.
+`DockHost`, `ActionsMenu`, `ApplicationSummons`.
 
 **States:** `Visible`, `Hidden`, `Closing`. `AllowClose` is what tells the difference between
-"later" and "leaving".
+"later" and "leaving". Not a state of its own: the Dock's right-click menu, which macOS asks the
+application for and which offers the actions the menu-bar icon offers (one list, `ActionsMenu`).
 
 | From | Event | To |
 | --- | --- | --- |
@@ -267,11 +268,12 @@ platform that will not give the pipe costs the second copy its ask, never the fi
 | Visible, Hidden | the tray icon, or a second copy's ask | Visible, and today is read from the clock again |
 | Hidden | the Dock icon (`Reopen`, macOS), or the application brought to the front (`Background`) | Visible, and the tray icon is put again |
 | any | the system is shutting down | Closing, without a notice |
-| any | the tray's Quit | `AllowClose`, then Closing |
+| any | the tray's `Stop & Quit`, or the same line in the Dock's menu | `AllowClose`, then Closing |
 
 **Invariants:** closing a window never ends the process; the notice is given once and can be
 silenced, and it is stored beside the settings, not in the journal (a preference is not domain
-state and must not be undoable).
+state and must not be undoable). Both icons draw the same list, in the same words, so neither can
+offer a way out the other lacks.
 
 ## States the code can reach but should not
 

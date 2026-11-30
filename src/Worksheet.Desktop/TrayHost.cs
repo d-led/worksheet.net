@@ -9,25 +9,11 @@ using Avalonia.Platform;
 
 namespace Worksheet.Desktop;
 
-/// <summary>What the tray menu can do, passed as one thing rather than six arguments in a row.</summary>
-internal sealed record TrayActions(
-    Action ShowWindow,
-    Action Connect,
-    Action Settings,
-    Action Manage,
-    Action Audit,
-    Action OpenDataFolder,
-    Action Quit);
-
 /// <summary>
 /// The tray icon and its menu. A click on the icon raises the window — it never hides it, so a
 /// double click is simply two raises rather than a show and a hide — and the menu, which is a right
-/// click on Windows and Linux and the only click on macOS, holds what is safe without a window: how
-/// to connect an agent, the settings, the catalogue, the folder the journal lives in, and the one
-/// way to quit.
-///
-/// Undo and redo are deliberately *not* here. They change the day, and the day is not on screen:
-/// a compensating change taken blind is a change nobody can see the effect of.
+/// click on Windows and Linux and the only click on macOS, holds what is safe without a window.
+/// That list is <see cref="ActionsMenu"/>, which the Dock icon's menu shows too.
 ///
 /// The icon can be put again on request: Windows puts a tray icon back after its taskbar starts
 /// anew, and Linux follows the host it arranged the item with, but macOS takes a status item away —
@@ -38,16 +24,16 @@ internal sealed class TrayHost
     private const string TrayIconUri = "avares://Worksheet.Desktop/Assets/tray.png";
 
     private readonly Application _application;
-    private readonly TrayActions _actions;
+    private readonly MenuActions _actions;
 
-    private TrayHost(Application application, TrayActions actions)
+    private TrayHost(Application application, MenuActions actions)
     {
         _application = application;
         _actions = actions;
     }
 
     /// <summary>Puts the icon in the menu bar and hands back what can put it there again.</summary>
-    public static TrayHost Attach(Application application, TrayActions actions)
+    public static TrayHost Attach(Application application, MenuActions actions)
     {
         ArgumentNullException.ThrowIfNull(application);
         ArgumentNullException.ThrowIfNull(actions);
@@ -70,34 +56,11 @@ internal sealed class TrayHost
             Icon = new WindowIcon(AssetLoader.Open(new Uri(TrayIconUri))),
             ToolTipText = "Worksheet.net",
             IsVisible = true,
-            Menu = Menu(_actions),
+            Menu = ActionsMenu.Of(_actions),
         };
 
         tray.Clicked += (_, _) => _actions.ShowWindow();
 
         TrayIcon.SetIcons(_application, new TrayIcons { tray });
-    }
-
-    private static NativeMenu Menu(TrayActions actions) => new()
-    {
-        Items =
-        {
-            MenuItem("Show window", actions.ShowWindow),
-            new NativeMenuItemSeparator(),
-            MenuItem("Connect an agent…", actions.Connect),
-            MenuItem("Projects and topics…", actions.Manage),
-            MenuItem("Settings…", actions.Settings),
-            MenuItem("Open data folder", actions.OpenDataFolder),
-            MenuItem("The journal…", actions.Audit),
-            new NativeMenuItemSeparator(),
-            MenuItem("Quit", actions.Quit),
-        },
-    };
-
-    private static NativeMenuItem MenuItem(string header, Action action)
-    {
-        var item = new NativeMenuItem(header);
-        item.Click += (_, _) => action();
-        return item;
     }
 }

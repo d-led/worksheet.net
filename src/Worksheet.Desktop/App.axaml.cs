@@ -106,9 +106,18 @@ public sealed class App : Application
             ShowCloseNotice);
         desktop.MainWindow = _window;
 
-        _tray = TrayHost.Attach(
-            this,
-            new TrayActions(ShowWindow, ShowConnect, ShowSettings, ShowManage, ShowAudit, OpenDataFolder, () => Quit(desktop)));
+        // The same list for both surfaces: the menu-bar icon and the Dock icon of macOS.
+        var actions = new MenuActions(
+            ShowWindow: ShowWindow,
+            Connect: ShowConnect,
+            Settings: ShowSettings,
+            Manage: ShowManage,
+            Audit: ShowAudit,
+            OpenDataFolder: OpenDataFolder,
+            Quit: () => Quit(desktop));
+
+        _tray = TrayHost.Attach(this, actions);
+        DockHost.Attach(this, actions);
 
         ListenForSummons(_window);
         StartMcp(day, _local);
