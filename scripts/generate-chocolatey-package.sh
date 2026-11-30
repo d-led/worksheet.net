@@ -43,9 +43,10 @@ rm -rf "$outdir"
 mkdir -p "$outdir"
 
 # choco pack takes everything beside the nuspec as the package's files, which is why the templates
-# are rendered here rather than packed where they live.
+# are rendered here rather than packed where they live. No licence file is copied in: the
+# metadata's licenseUrl is where Chocolatey shows it, and the 0.2.5 review asked for the package
+# root to carry nothing else.
 cp -R packaging/chocolatey/tools "$outdir/tools"
-cp LICENSE "$outdir/LICENSE.txt"
 
 sed \
   -e "s|__VERSION__|${package_version}|g" \

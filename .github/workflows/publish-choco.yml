@@ -9,8 +9,12 @@ name: publish-choco
 # refuses a version it already holds, so a packaging change (moderation asking for a different
 # icon, say) cannot go in under the release's own version.
 #
-# The release has to carry worksheet-win-x64.zip — the folder build the package installs — which
-# releases from 0.2.3 on do.
+# A submission a moderator has not approved yet is the exception, and moderation asks for exactly
+# this: the corrected package is repushed under its own version, which replaces the one waiting.
+# Pass package_version for that.
+#
+# The release has to carry worksheet-win-x64.zip — the folder build the package
+# installs — which releases from 0.2.3 on do.
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +23,9 @@ on:
         required: true
       fix:
         description: Day of this fix, YYYYMMDD. The package becomes <version>.<day>. Today (UTC) when empty.
+        required: false
+      package_version:
+        description: Exact version to push, replacing a submission not yet approved (e.g. 0.2.5). Empty means <version>.<day>.
         required: false
 
 permissions:
@@ -37,14 +44,16 @@ jobs:
           set -euo pipefail
           version="${{ inputs.version }}"
           day="${{ inputs.fix }}"
+          package_version="${{ inputs.package_version }}"
           if [ -z "$day" ]; then day="$(date -u +%Y%m%d)"; fi
+          if [ -z "$package_version" ]; then package_version="${version}.${day}"; fi
           url="https://github.com/d-led/worksheet.net/releases/download/v${version}/worksheet-win-x64.zip"
           mkdir -p artifacts
           curl -fsSL -o artifacts/worksheet-win-x64.zip "$url"
           {
             echo "url=${url}"
             echo "sha256=$(sha256sum artifacts/worksheet-win-x64.zip | awk '{print $1}')"
-            echo "package_version=${version}.${day}"
+            echo "package_version=${package_version}"
           } >> "$GITHUB_ENV"
 
       - name: Pack and push
